@@ -1,0 +1,120 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum VehicleType {
+  HATCHBACK
+  SEDAN
+  SUV
+  VAN
+  MOTORBIKE
+  OTHER
+}
+
+enum BookingStatus {
+  PENDING
+  CONFIRMED
+  IN_PROGRESS
+  COMPLETED
+  CANCELLED
+}
+
+enum PaymentStatus {
+  UNPAID
+  PAID
+}
+
+model User {
+  id           String       @id @default(cuid())
+  name         String
+  username     String       @unique
+  passwordHash String
+  createdAt    DateTime     @default(now())
+}
+
+model Plan {
+  id             String    @id @default(cuid())
+  name           String
+  description    String    @default("")
+  price          Float
+  durationMinutes Int
+  features       String[]
+  isActive       Boolean   @default(true)
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+  bookings       Booking[]
+  washRecords    WashRecord[]
+}
+
+model Client {
+  id        String    @id @default(cuid())
+  name      String
+  email     String    @unique
+  phone     String
+  createdAt DateTime  @default(now())
+  vehicles  Vehicle[]
+  bookings  Booking[]
+  washRecords WashRecord[]
+}
+
+model Vehicle {
+  id        String       @id @default(cuid())
+  client    Client       @relation(fields: [clientId], references: [id], onDelete: Cascade)
+  clientId  String
+  make      String
+  model     String
+  year      Int
+  type      VehicleType
+  createdAt DateTime     @default(now())
+  bookings  Booking[]
+  washRecords WashRecord[]
+
+  @@index([clientId])
+}
+
+model Booking {
+  id             String         @id @default(cuid())
+  client         Client         @relation(fields: [clientId], references: [id])
+  clientId       String
+  vehicle        Vehicle        @relation(fields: [vehicleId], references: [id])
+  vehicleId      String
+  plan           Plan           @relation(fields: [planId], references: [id])
+  planId         String
+  pickupDelivery Boolean        @default(false)
+  pickupDate     DateTime?
+  washDate       DateTime
+  deliveryDate   DateTime?
+  status         BookingStatus  @default(PENDING)
+  paymentStatus  PaymentStatus  @default(UNPAID)
+  priceAtBooking Float
+  notes          String         @default("")
+  createdAt      DateTime       @default(now())
+  updatedAt      DateTime       @updatedAt
+
+  @@index([washDate])
+  @@index([clientId])
+  @@index([status])
+}
+
+model WashRecord {
+  id          String   @id @default(cuid())
+  client      Client   @relation(fields: [clientId], references: [id], onDelete: Cascade)
+  clientId    String
+  vehicle     Vehicle  @relation(fields: [vehicleId], references: [id])
+  vehicleId   String
+  plan        Plan     @relation(fields: [planId], references: [id])
+  planId      String
+  serviceDate DateTime @default(now())
+  price       Float
+  notes       String   @default("")
+  bookingId   String?
+  createdAt   DateTime @default(now())
+
+  @@index([clientId])
+  @@index([serviceDate])
+}
